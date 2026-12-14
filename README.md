@@ -12,6 +12,9 @@
   <img src="https://img.shields.io/badge/Rust-100%25_Native-F97316?logo=rust&logoColor=white" alt="100% Rust" />
   <img src="https://img.shields.io/badge/MCP_Tools-40_outils_+_2_ressources-2962FF" alt="40 MCP Tools" />
   <img src="https://img.shields.io/badge/TradingView_API_Key-Non_requise_(Illimit%C3%A9)-16A34A" alt="No API Key Required" />
+  <a href="https://github.com/DeamonDev888/mcp-control/releases/latest">
+    <img src="https://img.shields.io/badge/Boutique-MCP_Control_(1_clic)-0EA5E9" alt="Disponible dans la Boutique MCP Control" />
+  </a>
   <img src="https://img.shields.io/badge/OS-Windows_%7C_macOS_Universal_%7C_Linux-334155" alt="Windows macOS Linux" />
   <img src="https://img.shields.io/badge/License-MIT_%7C_Apache--2.0-64748B" alt="MIT OR Apache-2.0" />
 </p>
@@ -86,11 +89,26 @@ Client MCP (MCP Control / Antigravity / Claude / Codex / Cursor)
 
 ## Installation (1 clic MCP Control, Binaires Windows / macOS / Linux, ou Sources)
 
-### Option 1 — Installation en 1 clic dans la Boutique **MCP Control** (Recommandé)
-`tradingview-mcp` est intégré nativement dans la Boutique MCP de **[MCP Control](https://github.com/DeamonDev888/mcp-control)** :
-1. Ouvrez **MCP Control** → onglet **Boutique**.
-2. Recherchez **TradingView MCP (Rust + Obscura)** (logo TradingView bleu).
-3. Cliquez sur **Installer** : MCP Control télécharge automatiquement le binaire natif pour votre OS (Windows / macOS / Linux), vérifie son empreinte SHA-256 et démarre le serveur sur `http://127.0.0.1:3145/mcp`.
+### Option 1 — Disponible dans la Boutique de **MCP Control** (Installation en 1 clic — Recommandé)
+
+`tradingview-mcp` est disponible officiellement dans la **Boutique MCP** de **[MCP Control](https://github.com/DeamonDev888/mcp-control)** :
+
+<p align="center">
+  <img src="assets/screenshots/mcp-control-boutique-card.png" alt="Carte TradingView MCP dans la Boutique MCP Control" width="320" />
+</p>
+
+#### 1. Installer MCP Control (si vous ne l'avez pas encore)
+Téléchargez la dernière version depuis **[MCP Control Releases](https://github.com/DeamonDev888/mcp-control/releases/latest)** (dépôt : [github.com/DeamonDev888/mcp-control](https://github.com/DeamonDev888/mcp-control)) :
+- **Windows (`x86_64`)** : téléchargez et lancez l'installateur `mcp-control-desktop-windows-x86_64-setup.exe`
+- **macOS (Apple Silicon + Intel Universal)** : téléchargez `mcp-control-desktop-macos-universal`
+- **Linux (`x86_64`)** : téléchargez `mcp-control-desktop-linux-x86_64`
+
+#### 2. Installer `TradingView MCP` depuis la Boutique
+1. Ouvrez **MCP Control** et allez dans l'onglet **Boutique**.
+2. Filtrez par la catégorie **Données** ou tapez **`TradingView`** dans la recherche.
+3. Repérez la carte **TradingView MCP (Rust + Obscura)** (badge `rust`, logo bleu TradingView) et cliquez sur **Installer**.
+4. Dans la fenêtre des 4 variables proposées (`TV_SESSION_ID`, `TV_SESSION_ID_SIGN`, `TV_DATABASE_URL`, `OBSCURA_BIN`) : **toutes sont 100 % optionnelles** — vous pouvez les laisser vides pour démarrer immédiatement avec des analyses illimitées sans clé API TradingView, ou les renseigner plus tard dans les paramètres du serveur.
+5. **MCP Control** télécharge automatiquement le binaire natif correspondant à votre système (Windows / macOS Universal / Linux), vérifie son empreinte **SHA-256**, démarre le serveur sur `http://127.0.0.1:3145/mcp` et gère les mises à jour futures en 1 clic.
 
 ### Option 2 — Téléchargement depuis GitHub Releases (Windows, macOS Universal, Linux)
 
