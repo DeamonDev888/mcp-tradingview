@@ -201,11 +201,18 @@ sudo install -m 755 obscura-worker /usr/local/bin/obscura-worker
 
 ---
 
-## Installation (Release binaire ou compilation source)
+## Installation (Release binaire Windows / macOS / Linux ou compilation source)
 
-### Depuis GitHub Releases (Linux x86_64)
+### Depuis GitHub Releases (Windows, macOS Universal, Linux x86_64)
+
+Des binaires autonomes (utilisés directement par la Boutique **MCP Control**) et des archives complètes sont publiés pour les 3 plateformes :
+
+- **Linux (`x86_64`)** : `tradingview-mcp-linux-x86_64` ou `tradingview-mcp-v0.5.0-x86_64-unknown-linux-gnu.tar.gz`
+- **macOS (Apple Silicon + Intel Universal)** : `tradingview-mcp-macos-universal` ou `tradingview-mcp-v0.5.0-universal-apple-darwin.tar.gz`
+- **Windows (`x86_64`)** : `tradingview-mcp-windows-x86_64.exe` ou `tradingview-mcp-v0.5.0-x86_64-pc-windows-msvc.zip`
 
 ```bash
+# Exemple Linux x86_64
 curl -LO https://github.com/DeamonDev888/mcp-tradingview/releases/latest/download/tradingview-mcp-v0.5.0-x86_64-unknown-linux-gnu.tar.gz
 tar xzf tradingview-mcp-v0.5.0-x86_64-unknown-linux-gnu.tar.gz
 cd tradingview-mcp-v0.5.0-x86_64-unknown-linux-gnu

@@ -32,13 +32,45 @@ fn resolve_path(raw: String, base: &Path) -> PathBuf {
 
 fn find_in_path(bin_name: &str) -> Option<PathBuf> {
     let path_var = std::env::var_os("PATH")?;
+    #[cfg(windows)]
+    let names = [format!("{bin_name}.exe"), bin_name.to_owned()];
+    #[cfg(not(windows))]
+    let names = [bin_name.to_owned()];
+
     for dir in std::env::split_paths(&path_var) {
-        let candidate = dir.join(bin_name);
-        if candidate.is_file() {
-            return Some(candidate);
+        for name in &names {
+            let candidate = dir.join(name);
+            if candidate.is_file() {
+                return Some(candidate);
+            }
         }
     }
     None
+}
+
+fn default_obscura_bin() -> PathBuf {
+    #[cfg(windows)]
+    {
+        PathBuf::from("obscura.exe")
+    }
+    #[cfg(not(windows))]
+    {
+        PathBuf::from("/usr/local/bin/obscura")
+    }
+}
+
+fn default_font_dir() -> Option<PathBuf> {
+    #[cfg(target_os = "macos")]
+    let candidates = ["/System/Library/Fonts", "/Library/Fonts"];
+    #[cfg(windows)]
+    let candidates = [r"C:\Windows\Fonts"];
+    #[cfg(all(not(target_os = "macos"), not(windows)))]
+    let candidates = ["/usr/share/fonts", "/usr/local/share/fonts"];
+
+    candidates
+        .iter()
+        .map(PathBuf::from)
+        .find(|p| p.is_dir())
 }
 
 impl Config {
@@ -67,7 +99,7 @@ impl Config {
             .map(|s| s.trim().to_owned())
             .filter(|s| !s.is_empty());
 
-        let cwd = std::env::current_dir().unwrap_or_else(|_| PathBuf::from("/tmp"));
+        let cwd = std::env::current_dir().unwrap_or_else(|_| std::env::temp_dir());
         let base_dir = std::env::var("TV_MCP_BASE_DIR")
             .ok()
             .map(|s| s.trim().to_owned())
@@ -102,7 +134,7 @@ impl Config {
             .filter(|s| !s.is_empty())
             .map(|s| resolve_path(s, &base_dir))
             .or_else(|| find_in_path("obscura"))
-            .unwrap_or_else(|| PathBuf::from("/usr/local/bin/obscura"));
+            .unwrap_or_else(default_obscura_bin);
         let obscura_profile_dir = std::env::var("OBSCURA_STORAGE_DIR")
             .ok()
             .filter(|s| !s.trim().is_empty())
@@ -112,10 +144,7 @@ impl Config {
             .ok()
             .filter(|s| !s.trim().is_empty())
             .map(|s| resolve_path(s, &base_dir))
-            .or_else(|| {
-                let default_fonts = PathBuf::from("/usr/share/fonts");
-                default_fonts.is_dir().then_some(default_fonts)
-            });
+            .or_else(default_font_dir);
         let idle_secs = std::env::var("TV_BROWSER_IDLE_TIMEOUT_S")
             .or_else(|_| std::env::var("OBSCURA_IDLE_TIMEOUT_S"))
             .ok()

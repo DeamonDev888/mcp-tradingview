@@ -1,0 +1,147 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag to build and upload assets for (e.g. v0.5.0)"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  build:
+    name: build ${{ matrix.target }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            target: x86_64-unknown-linux-gnu
+            direct_bin: tradingview-mcp-linux-x86_64
+            bundle_ext: tar.gz
+          - os: windows-latest
+            target: x86_64-pc-windows-msvc
+            direct_bin: tradingview-mcp-windows-x86_64.exe
+            bundle_ext: zip
+          - os: macos-latest
+            target: universal-apple-darwin
+            rust_targets: aarch64-apple-darwin,x86_64-apple-darwin
+            direct_bin: tradingview-mcp-macos-universal
+            bundle_ext: tar.gz
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.tag || github.ref }}
+          persist-credentials: false
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: stable
+          targets: ${{ matrix.rust_targets || matrix.target }}
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: ${{ matrix.target }}
+
+      - name: Unit tests
+        run: cargo test --locked
+
+      - name: Clippy
+        run: cargo clippy --locked --all-targets -- -D warnings
+
+      - name: Build release binary
+        shell: bash
+        run: |
+          export RUSTFLAGS="--remap-path-prefix=${GITHUB_WORKSPACE}=/src"
+          if [ -n "${{ matrix.rust_targets }}" ]; then
+            for t in $(echo "${{ matrix.rust_targets }}" | tr ',' ' '); do
+              cargo build --release --locked --target "$t"
+            done
+          else
+            cargo build --release --locked --target "${{ matrix.target }}"
+          fi
+
+      - name: Package direct binary and full bundle
+        shell: bash
+        run: |
+          TAG="${{ inputs.tag || github.ref_name }}"
+          EXT=""
+          case "${{ matrix.target }}" in
+            *windows*) EXT=".exe" ;;
+          esac
+
+          mkdir -p dist
+          if [ -n "${{ matrix.rust_targets }}" ]; then
+            lipo -create -output "dist/${{ matrix.direct_bin }}" \
+              target/aarch64-apple-darwin/release/tradingview-mcp \
+              target/x86_64-apple-darwin/release/tradingview-mcp
+            lipo -info "dist/${{ matrix.direct_bin }}"
+          else
+            cp "target/${{ matrix.target }}/release/tradingview-mcp${EXT}" "dist/${{ matrix.direct_bin }}"
+          fi
+
+          PKG="tradingview-mcp-${TAG}-${{ matrix.target }}"
+          mkdir -p "dist/${PKG}"
+          cp "dist/${{ matrix.direct_bin }}" "dist/${PKG}/tradingview-mcp${EXT}"
+          cp README.md ROADMAP.md LICENSE-MIT LICENSE-APACHE .env.example "dist/${PKG}/"
+          cp -r assets pine-scripts "dist/${PKG}/"
+
+          if [ "${{ matrix.bundle_ext }}" = "zip" ]; then
+            powershell -NoProfile -Command "Compress-Archive -Path 'dist/${PKG}' -DestinationPath 'dist/${PKG}.zip' -Force"
+          else
+            tar -C dist -czf "dist/${PKG}.tar.gz" "${PKG}"
+          fi
+          rm -rf "dist/${PKG}"
+          ls -lh dist/
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-${{ matrix.target }}
+          path: dist/*
+          if-no-files-found: error
+
+  publish:
+    name: publish release
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: all-assets
+          merge-multiple: true
+
+      - name: Generate SHA256SUMS.txt
+        shell: bash
+        working-directory: all-assets
+        run: |
+          rm -f SHA256SUMS.txt
+          sha256sum * > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+
+      - name: Upload assets to GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        shell: bash
+        run: |
+          TAG="${{ inputs.tag || github.ref_name }}"
+          if gh release view "$TAG" --repo "${{ github.repository }}" >/dev/null 2>&1; then
+            gh release upload "$TAG" all-assets/* --repo "${{ github.repository }}" --clobber
+          else
+            gh release create "$TAG" all-assets/* \
+              --repo "${{ github.repository }}" \
+              --title "${TAG} — Native Rust TradingView MCP Server + Obscura" \
+              --generate-notes
+          fi
