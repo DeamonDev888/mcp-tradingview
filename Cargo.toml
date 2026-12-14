@@ -1,6 +1,6 @@
 [package]
 name = "tradingview-mcp"
-version = "0.5.1"
+version = "0.6.0"
 edition = "2024"
 rust-version = "1.85"
 description = "Full-featured native Rust MCP server for TradingView (Scanner, WebSocket OHLCV/Quotes, Batch TA, PostgreSQL DB, Backtest, Multi-Pane Chart PNG, Pine Compiler, Watchlists, Alerts, Obscura)"

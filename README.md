@@ -21,26 +21,31 @@
 ## Pourquoi `tradingview-mcp` est le meilleur MCP TradingView du marché
 
 - **Analyses illimitées sans aucune clé API TradingView** : zéro abonnement API payant, zéro quota bloquant, zéro compte obligatoire. Dès le premier lancement, les **36 outils cœur pur Rust** (Scanner 1-POST, WebSocket OHLCV & Quotes avec pre/post-market, analyse multi-timeframe 5-TF, Smart Money, Fibonacci, Backtesting 9 stratégies + Walk-Forward, Compilateur Pine Script officiel, Dessins persistants et Rendu PNG 1920×1080) fonctionnent **en illimité** sans configuration.
-- **L'agent dessine directement sur le graphique pendant ses analyses** : contrairement aux MCP qui ne renvoient que du texte brut, votre agent IA peut poser automatiquement ou manuellement des **zones Support/Résistance calibrées ATR**, des **lignes de tendance et canaux**, des **retracements Fibonacci (Golden Pocket)**, des **niveaux horizontaux** et des **boîtes de position Long/Short (Entrée, Stop-Loss, TP1, TP2, R:R)** via `tv_draw`, puis générer instantanément le graphique **PNG 1920×1080 multi-panes annoté** (retourné inline en `ImageContent` MCP pour lecture directe par l'utilisateur ou un modèle vision).
+- **L'agent dessine directement sur le vrai graphique TradingView.com pendant ses analyses** : grâce au pont WebSocket natif Rust (`src/ws_bridge.rs`) intégré pour **Obscura**, `tradingview-mcp` charge **le vrai site TradingView.com en mode sombre** (300 bougies live, axes nets, zéro Chrome/Electron) et trace directement sur les coordonnées prix/temps réelles du graphique vos **zones Support/Résistance ATR**, **lignes de tendance**, **retracements Fibonacci Golden Pocket** et **boîtes de position Long/Short (Entrée, Stop-Loss, TP1, TP2, R:R)** via `tv_draw` / `tv_chart_render` / `tv_full_chart_analysis` (avec fallback automatique sur le moteur PNG pur Rust `engine="native"` si Obscura n'est pas installé).
 - **100 % Rust natif (`edition = 2024`, `#![forbid(unsafe_code)]`, `litemcp 0.12.4`)** : **~7 Mo RAM au repos**, **100–400 ms** par analyse, **zéro Chrome, zéro Chromium, zéro Electron, zéro Node.js, zéro Python**.
 - **Navigateur [Obscura](https://github.com/h4ckf0r0day/obscura) 100 % Rust à la demande** : pour les données Web SSR TradingView (cibles de prix Wall Street, consensus analystes, news nettoyées, idées communauté, financiers), `tradingview-mcp` démarre Obscura en mode `--stealth` (~50 ms), supprime automatiquement les popups/pubs et le coupe après inactivité.
 - **Guidage automatique des dépendances optionnelles** : si une dépendance optionnelle (Obscura, PostgreSQL, cookies de compte TradingView) n'est pas installée ou configurée, **le serveur ne plante jamais** — il démarre immédiatement et guide l'utilisateur et l'agent (au démarrage, dans `tv_auth_status` et dans chaque message d'erreur) avec le lien de téléchargement et la variable `.env` exacte.
 
 ---
 
-## Aperçus réels générés par l'agent (moteur graphique 100 % Rust — 1920×1080)
+## Aperçus réels — Vrai site TradingView.com dans Obscura 100 % Rust (1920×1080)
 
-### 1. Analyse complète avec dessins automatiques sur le graphique (`tv_full_chart_analysis` / `tv_draw`)
-> Chandeliers, EMA 9/21/50/200, Bandes de Bollinger, zones de Support/Résistance ATR, canal haussier détecté, Fibonacci Golden Pocket, boîte de setup Entrée / SL / TP1 / TP2, Volume + SMA(20), RSI(14) et MACD(12,26,9) — **le tout généré en pur Rust en < 300 ms**.
+### 1. Vrai graphique TradingView `NASDAQ:AAPL` + dessins de l'agent (`tv_full_chart_analysis`)
+> Capturé en direct depuis **TradingView.com** dans **Obscura 100 % Rust** (zéro Chrome, zéro Electron) avec zones de support ATR, canal haussier, Fibonacci Golden Pocket et boîte de position Short (`Entrée / SL / TP1 / TP2`) verrouillés sur les coordonnées prix/temps réelles du graphique.
 
-![Analyse graphique complète NASDAQ:AAPL 1D avec dessins S/R, canal, Fibonacci, setup et 4 panneaux](assets/screenshots/aapl-full-analysis.png)
+![Vrai graphique TradingView NASDAQ:AAPL 1D dans Obscura avec dessins S/R, trendlines, Fibonacci et setup](assets/screenshots/aapl-full-analysis.png)
 
-### 2. Détection de figure chartiste, zones de résistance ATR & boîte de setup (`NASDAQ:NVDA`)
-> Figure `FALLING_WEDGE`, zones de résistance multi-touches calibrées ATR, retracements Fibonacci, boîte Short (`Entrée / SL / TP1 1.5R / TP2`), Volume et RSI.
+### 2. Vrai graphique TradingView `NASDAQ:NVDA` — Falling Wedge, Résistances ATR & Setup
+> Détection automatique de figure, zones de résistance multi-touches, trendlines, Fibonacci et boîte de trade Short rendus en direct sur le vrai graphique TradingView.
 
-![Analyse NASDAQ:NVDA 1D avec Falling Wedge, zones de résistance ATR, Fibonacci et boîte de trade](assets/screenshots/nvda-falling-wedge.png)
+![Vrai graphique TradingView NASDAQ:NVDA 1D dans Obscura avec zones de résistance ATR, trendlines, Fibonacci et setup](assets/screenshots/nvda-falling-wedge.png)
 
-### 3. Comparateur multi-symboles parallèle (`tv_compare_symbols`)
+### 3. Vrai graphique TradingView Crypto `BINANCE:BTCUSDT` (Obscura 100 % Rust)
+> Flux crypto Binance en direct sur TradingView.com avec zones de résistance, Fibonacci Golden Pocket, trendlines et plan de trade.
+
+![Vrai graphique TradingView BINANCE:BTCUSDT 1D dans Obscura avec dessins techniques](assets/screenshots/btc-tradingview-obscura.png)
+
+### 4. Comparateur multi-symboles parallèle (`tv_compare_symbols`)
 > Performance normalisée en pourcentage sur historique WebSocket parallèle + matrice de corrélation Pearson, Sharpe et Drawdown max.
 
 ![Comparaison multi-symboles normalisée 1D](assets/screenshots/multi-symbol-compare.png)
@@ -93,15 +98,15 @@ Des binaires autonomes et des archives complètes sont publiés pour les 3 syst�
 
 | Plateforme | Binaire direct | Archive complète (binaire + assets + `.env.example`) |
 | --- | --- | --- |
-| **Windows (`x86_64`)** | `tradingview-mcp-windows-x86_64.exe` | `tradingview-mcp-v0.5.1-x86_64-pc-windows-msvc.zip` |
-| **macOS (Apple Silicon + Intel Universal)** | `tradingview-mcp-macos-universal` | `tradingview-mcp-v0.5.1-universal-apple-darwin.tar.gz` |
-| **Linux (`x86_64`)** | `tradingview-mcp-linux-x86_64` | `tradingview-mcp-v0.5.1-x86_64-unknown-linux-gnu.tar.gz` |
+| **Windows (`x86_64`)** | `tradingview-mcp-windows-x86_64.exe` | `tradingview-mcp-v0.6.0-x86_64-pc-windows-msvc.zip` |
+| **macOS (Apple Silicon + Intel Universal)** | `tradingview-mcp-macos-universal` | `tradingview-mcp-v0.6.0-universal-apple-darwin.tar.gz` |
+| **Linux (`x86_64`)** | `tradingview-mcp-linux-x86_64` | `tradingview-mcp-v0.6.0-x86_64-unknown-linux-gnu.tar.gz` |
 
 ```bash
 # Exemple Linux x86_64
-curl -LO https://github.com/DeamonDev888/mcp-tradingview/releases/latest/download/tradingview-mcp-v0.5.1-x86_64-unknown-linux-gnu.tar.gz
-tar xzf tradingview-mcp-v0.5.1-x86_64-unknown-linux-gnu.tar.gz
-cd tradingview-mcp-v0.5.1-x86_64-unknown-linux-gnu
+curl -LO https://github.com/DeamonDev888/mcp-tradingview/releases/latest/download/tradingview-mcp-v0.6.0-x86_64-unknown-linux-gnu.tar.gz
+tar xzf tradingview-mcp-v0.6.0-x86_64-unknown-linux-gnu.tar.gz
+cd tradingview-mcp-v0.6.0-x86_64-unknown-linux-gnu
 cp .env.example .env && chmod 600 .env
 ./tradingview-mcp
 ```
@@ -145,7 +150,7 @@ Pour installer la skill dans un autre projet ou dans votre répertoire global d'
 
 ---
 
-## Catalogue des 40 outils MCP (v0.5.1)
+## Catalogue des 40 outils MCP (v0.6.0)
 
 ### 1. Compte, Diagnostic, Recherche & Données Live (WebSocket `wss://data.tradingview.com`)
 | Outil | Description |

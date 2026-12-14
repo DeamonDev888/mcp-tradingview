@@ -17,6 +17,7 @@ mod symbols;
 mod ta;
 mod tools;
 mod websocket;
+mod ws_bridge;
 
 use std::path::PathBuf;
 use std::sync::Arc;

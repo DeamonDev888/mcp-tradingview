@@ -1,4 +1,4 @@
-# Référence complète des 40 outils & 2 ressources (`tradingview-mcp` v0.5.1)
+# Référence complète des 40 outils & 2 ressources (`tradingview-mcp` v0.6.0)
 
 Endpoint Streamable HTTP : `http://127.0.0.1:3145/mcp` (health : `http://127.0.0.1:3145/health`).
 Les paramètres marqués `*` sont obligatoires.

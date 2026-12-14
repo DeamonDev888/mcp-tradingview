@@ -413,13 +413,15 @@ pub fn register_all(mut builder: ServerBuilder, state: Arc<AppState>) -> ServerB
             custom_lines: Vec<f64>,
             #[serde(default)]
             filename: Option<String>,
+            #[serde(default = "default_auto")]
+            engine: String,
         }
         let st = Arc::clone(&state);
         builder = builder
-            .annotate("tv_chart_render", write_annotations("Render 1920x1080 Multi-Pane TradingView Chart PNG"))
+            .annotate("tv_chart_render", write_annotations("Render 1920x1080 Real TradingView Chart PNG"))
             .tool_result_parse(
                 "tv_chart_render",
-                "Render a razor-sharp 1920x1080 multi-pane dark-theme TradingView-style PNG (candles, Volume+SMA20, RSI14, MACD, EMA 9/21/50/200, shaded BB, S/R zones, auto trendlines, Fibonacci Golden Pocket, plus all saved drawings from tv_draw). Supports presets: full, swing, scalping, clean.",
+                "Render a 1920x1080 dark-theme TradingView chart PNG with all agent drawings (S/R zones, trendlines, Fibonacci, Long/Short setup boxes). Uses the REAL TradingView.com site via 100% Rust Obscura when installed (engine='auto'|'obscura'), with automatic fallback to the fast native Rust renderer (engine='native').",
                 zod::object()
                     .field("symbol", zod::string().min(1))
                     .opt("exchange", zod::string())
@@ -435,7 +437,8 @@ pub fn register_all(mut builder: ServerBuilder, state: Arc<AppState>) -> ServerB
                     .opt("show_trendlines", zod::boolean())
                     .opt("show_fibonacci", zod::boolean())
                     .opt("custom_lines", zod::array(zod::number()))
-                    .opt("filename", zod::string()),
+                    .opt("filename", zod::string())
+                    .opt("engine", zod::enumeration(&["auto", "obscura", "native"]).default("auto")),
                 move |args: Args| -> Result<CallToolResult, ToolError> {
                     let tf = Timeframe::parse(&args.timeframe).map_err(map_err)?;
                     let (full, _, _) = resolve_symbol(&args.symbol, args.exchange.as_deref()).map_err(map_err)?;
@@ -447,6 +450,55 @@ pub fn register_all(mut builder: ServerBuilder, state: Arc<AppState>) -> ServerB
                     let (swing_highs, swing_lows, sr_levels, _) = extract_swings_and_sr(&ohlcv.candles);
                     let geometry = detect_chart_geometry(&ohlcv.candles, &swing_highs, &swing_lows);
                     let saved_drawings = st.drawings.list(&ohlcv.symbol);
+
+                    let use_obscura = match args.engine.as_str() {
+                        "obscura" => true,
+                        "native" => false,
+                        _ => st.config.obscura_bin.is_file(),
+                    };
+
+                    if use_obscura {
+                        let mut overlay_drawings = saved_drawings.clone();
+                        for &price in &args.custom_lines {
+                            overlay_drawings.push(DrawingObject::Horizontal {
+                                id: format!("custom-{price:.2}"),
+                                price,
+                                role: "level".to_owned(),
+                                label: Some(format!("{price:.2}")),
+                                auto: true,
+                            });
+                        }
+                        if args.auto_sr.unwrap_or(preset.show_sr_zones) && overlay_drawings.is_empty() {
+                            for sr in sr_levels.iter().take(4) {
+                                overlay_drawings.push(DrawingObject::Horizontal {
+                                    id: format!("auto-sr-{:.2}", sr.price),
+                                    price: sr.price,
+                                    role: sr.kind.clone(),
+                                    label: Some(format!("{} ({}x)", if sr.kind == "support" { "SUP" } else { "RES" }, sr.touches)),
+                                    auto: true,
+                                });
+                            }
+                        }
+                        match st.browser.render_real_chart(&ohlcv.symbol, tf, &overlay_drawings, args.filename.as_deref()) {
+                            Ok((png_bytes, mut ob_meta)) => {
+                                if let Some(obj) = ob_meta.as_object_mut() {
+                                    obj.insert("preset".to_owned(), json!(preset.name));
+                                    obj.insert("pattern".to_owned(), json!(geometry.pattern));
+                                    obj.insert("sr_levels".to_owned(), json!(sr_levels));
+                                    obj.insert("saved_drawings_count".to_owned(), json!(saved_drawings.len()));
+                                    obj.insert("latest_candle".to_owned(), json!(ohlcv.candles.last()));
+                                }
+                                return Ok(CallToolResult::from_content([
+                                    ContentBlock::text(ob_meta.to_string()),
+                                    ContentBlock::image_bytes(&png_bytes, "image/png"),
+                                ]));
+                            }
+                            Err(e) if args.engine == "obscura" => return Err(map_err(e)),
+                            Err(e) => {
+                                tracing::warn!(error = %e, "Obscura real chart failed, falling back to native Rust PNG renderer");
+                            }
+                        }
+                    }
 
                     let opts = ChartRenderOptions {
                         show_emas: args.show_emas.unwrap_or(preset.show_emas),
@@ -479,6 +531,7 @@ pub fn register_all(mut builder: ServerBuilder, state: Arc<AppState>) -> ServerB
                     .map_err(map_err)?;
 
                     let meta = json!({
+                        "engine": "native_rust",
                         "symbol": ohlcv.symbol,
                         "timeframe": ohlcv.timeframe,
                         "preset": preset.name,
@@ -1857,13 +1910,15 @@ pub fn register_all(mut builder: ServerBuilder, state: Arc<AppState>) -> ServerB
             include_obscura_forecast: bool,
             #[serde(default)]
             save_to_db: bool,
+            #[serde(default = "default_auto")]
+            engine: String,
         }
         let st = Arc::clone(&state);
         builder = builder
-            .annotate("tv_full_chart_analysis", write_annotations("Full Autonomous Graphical Analysis + Annotated Chart"))
+            .annotate("tv_full_chart_analysis", write_annotations("Full Autonomous Graphical Analysis + Real TradingView Chart"))
             .tool_result_parse(
                 "tv_full_chart_analysis",
-                "MASTER TOOL: Perform a complete 100% Rust graphical & technical analysis on any symbol: 5-TF MTF alignment + WebSocket OHLCV + fractal swings + OLS trend + ATR S/R zones + dominant trendlines + chart pattern detection + divergences + candlestick patterns + Fibonacci Golden Pocket + Smart Money + ATR Long/Short Trade Setup + optional Obscura Wall Street analyst forecast + optional PostgreSQL archiving (save_to_db=true) + 1920x1080 annotated multi-pane PNG returned inline.",
+                "MASTER TOOL: Perform a complete 100% Rust graphical & technical analysis on any symbol: 5-TF MTF alignment + WebSocket OHLCV + fractal swings + OLS trend + ATR S/R zones + dominant trendlines + chart pattern detection + divergences + candlestick patterns + Fibonacci Golden Pocket + Smart Money + ATR Long/Short Trade Setup + optional Obscura Wall Street analyst forecast + optional PostgreSQL archiving (save_to_db=true) + 1920x1080 annotated PNG returned inline (REAL TradingView.com chart via Obscura when installed, or native Rust fallback via engine='native').",
                 zod::object()
                     .field("symbol", zod::string().min(1))
                     .opt("exchange", zod::string())
@@ -1871,7 +1926,8 @@ pub fn register_all(mut builder: ServerBuilder, state: Arc<AppState>) -> ServerB
                     .opt("preset", zod::string().default("full"))
                     .opt("persist_drawings", zod::boolean().default(true))
                     .opt("include_obscura_forecast", zod::boolean().default(false))
-                    .opt("save_to_db", zod::boolean().default(false)),
+                    .opt("save_to_db", zod::boolean().default(false))
+                    .opt("engine", zod::enumeration(&["auto", "obscura", "native"]).default("auto")),
                 move |args: Args| -> Result<CallToolResult, ToolError> {
                     let tf = Timeframe::parse(&args.timeframe).map_err(map_err)?;
                     let (full, _, _) = resolve_symbol(&args.symbol, args.exchange.as_deref()).map_err(map_err)?;
@@ -2009,15 +2065,126 @@ pub fn register_all(mut builder: ServerBuilder, state: Arc<AppState>) -> ServerB
                         max_bars: preset.visible_bars,
                     };
 
-                    let rendered = render_candlestick_png(
-                        &ohlcv.symbol,
-                        &ohlcv.timeframe,
-                        &ohlcv.candles,
-                        &opts,
-                        Some(&st.config.chart_dir),
-                        Some(&format!("analysis_{}", ohlcv.symbol)),
-                    )
-                    .map_err(map_err)?;
+                    let use_obscura = match args.engine.as_str() {
+                        "obscura" => true,
+                        "native" => false,
+                        _ => st.config.obscura_bin.is_file(),
+                    };
+
+                    let mut chart_png_meta = Value::Null;
+                    let mut final_png_bytes: Option<Vec<u8>> = None;
+
+                    if use_obscura {
+                        let mut tv_drawings = st.drawings.list(&ohlcv.symbol);
+                        let has_zone = tv_drawings.iter().any(|d| matches!(d, DrawingObject::Zone { .. } | DrawingObject::Horizontal { .. }));
+                        let has_tl = tv_drawings.iter().any(|d| matches!(d, DrawingObject::Trendline { .. }));
+                        let has_fib = tv_drawings.iter().any(|d| matches!(d, DrawingObject::FibRetracement { .. }));
+                        if preset.show_sr_zones && !has_zone {
+                            let half_zone = (last_atr * 0.28).max(0.01);
+                            for sr in sr_levels.iter().take(4) {
+                                tv_drawings.push(DrawingObject::Zone {
+                                    id: format!("auto-zone-{:.2}", sr.price),
+                                    low: sr.price - half_zone,
+                                    high: sr.price + half_zone,
+                                    role: sr.kind.clone(),
+                                    label: Some(format!("{} {:.2} ({}x)", if sr.kind == "support" { "SUPPORT" } else { "RESISTANCE" }, sr.price, sr.touches)),
+                                    auto: true,
+                                });
+                            }
+                        }
+                        if preset.show_trendlines && !has_tl {
+                            if let Some(ref tl) = geometry.resistance_trendline {
+                                tv_drawings.push(DrawingObject::Trendline {
+                                    id: "auto-tl-res".to_owned(),
+                                    time1: tl.time1,
+                                    price1: tl.price1,
+                                    time2: tl.time2,
+                                    price2: tl.price2,
+                                    role: "resistance".to_owned(),
+                                    extend_right: true,
+                                    label: Some("RES TL".to_owned()),
+                                    auto: true,
+                                });
+                            }
+                            if let Some(ref tl) = geometry.support_trendline {
+                                tv_drawings.push(DrawingObject::Trendline {
+                                    id: "auto-tl-sup".to_owned(),
+                                    time1: tl.time1,
+                                    price1: tl.price1,
+                                    time2: tl.time2,
+                                    price2: tl.price2,
+                                    role: "support".to_owned(),
+                                    extend_right: true,
+                                    label: Some("SUP TL".to_owned()),
+                                    auto: true,
+                                });
+                            }
+                        }
+                        if preset.show_fibonacci && !has_fib
+                            && let (Some(hi), Some(lo)) = (
+                                ohlcv.candles.iter().rev().take(120).map(|c| c.high).reduce(f64::max),
+                                ohlcv.candles.iter().rev().take(120).map(|c| c.low).reduce(f64::min),
+                            )
+                            && hi > lo
+                        {
+                            tv_drawings.push(DrawingObject::FibRetracement {
+                                id: "auto-fib".to_owned(),
+                                high: hi,
+                                low: lo,
+                                label: Some("Auto Fib".to_owned()),
+                                auto: true,
+                            });
+                        }
+                        if preset.show_setup_box {
+                            tv_drawings.push(DrawingObject::Position {
+                                id: "auto-setup".to_owned(),
+                                direction: setup_overlay.direction.clone(),
+                                entry: setup_overlay.entry,
+                                stop_loss: setup_overlay.stop_loss,
+                                take_profit_1: setup_overlay.target_1,
+                                take_profit_2: setup_overlay.target_2,
+                                label: Some(format!("{} Setup", setup_overlay.direction)),
+                                auto: true,
+                            });
+                        }
+                        match st.browser.render_real_chart(
+                            &ohlcv.symbol,
+                            tf,
+                            &tv_drawings,
+                            Some(&format!("analysis_{}", ohlcv.symbol)),
+                        ) {
+                            Ok((png_bytes, ob_meta)) => {
+                                chart_png_meta = ob_meta;
+                                final_png_bytes = Some(png_bytes);
+                            }
+                            Err(e) if args.engine == "obscura" => return Err(map_err(e)),
+                            Err(e) => {
+                                tracing::warn!(error = %e, "Obscura real chart failed in tv_full_chart_analysis, falling back to native PNG");
+                            }
+                        }
+                    }
+
+                    let png_bytes_out = if let Some(bytes) = final_png_bytes {
+                        bytes
+                    } else {
+                        let rendered = render_candlestick_png(
+                            &ohlcv.symbol,
+                            &ohlcv.timeframe,
+                            &ohlcv.candles,
+                            &opts,
+                            Some(&st.config.chart_dir),
+                            Some(&format!("analysis_{}", ohlcv.symbol)),
+                        )
+                        .map_err(map_err)?;
+                        chart_png_meta = json!({
+                            "engine": "native_rust",
+                            "path": rendered.saved_path.map(|p| p.display().to_string()),
+                            "width": rendered.width,
+                            "height": rendered.height,
+                            "bars_rendered": rendered.bars_rendered,
+                        });
+                        rendered.png_bytes
+                    };
 
                     let db_record = if args.save_to_db && st.db.is_connected() {
                         let ex = ohlcv.symbol.split_once(':').map(|(e, _)| e.to_owned());
@@ -2063,12 +2230,7 @@ pub fn register_all(mut builder: ServerBuilder, state: Arc<AppState>) -> ServerB
                         "symbol": ohlcv.symbol,
                         "timeframe": ohlcv.timeframe,
                         "db_saved": db_record,
-                        "chart_png": {
-                            "path": rendered.saved_path.map(|p| p.display().to_string()),
-                            "width": rendered.width,
-                            "height": rendered.height,
-                            "bars_rendered": rendered.bars_rendered,
-                        },
+                        "chart_png": chart_png_meta,
                         "mtf_alignment": mtf,
                         "pattern_and_geometry": geometry,
                         "support_resistance": sr_levels,
@@ -2087,7 +2249,7 @@ pub fn register_all(mut builder: ServerBuilder, state: Arc<AppState>) -> ServerB
 
                     Ok(CallToolResult::from_content([
                         ContentBlock::text(report.to_string()),
-                        ContentBlock::image_bytes(&rendered.png_bytes, "image/png"),
+                        ContentBlock::image_bytes(&png_bytes_out, "image/png"),
                     ]))
                 },
             );
@@ -3338,6 +3500,9 @@ fn default_agent_src() -> String {
 }
 fn default_open_status() -> String {
     "open".to_owned()
+}
+fn default_auto() -> String {
+    "auto".to_owned()
 }
 
 fn pearson_corr(a: &[f64], b: &[f64]) -> f64 {
