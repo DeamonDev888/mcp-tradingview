@@ -116,15 +116,15 @@ Des binaires autonomes et des archives complètes sont publiés pour les 3 syst�
 
 | Plateforme | Binaire direct | Archive complète (binaire + assets + `.env.example`) |
 | --- | --- | --- |
-| **Windows (`x86_64`)** | `tradingview-mcp-windows-x86_64.exe` | `tradingview-mcp-v0.6.0-x86_64-pc-windows-msvc.zip` |
-| **macOS (Apple Silicon + Intel Universal)** | `tradingview-mcp-macos-universal` | `tradingview-mcp-v0.6.0-universal-apple-darwin.tar.gz` |
-| **Linux (`x86_64`)** | `tradingview-mcp-linux-x86_64` | `tradingview-mcp-v0.6.0-x86_64-unknown-linux-gnu.tar.gz` |
+| **Windows (`x86_64`)** | `tradingview-mcp-windows-x86_64.exe` | `tradingview-mcp-v0.6.1-x86_64-pc-windows-msvc.zip` |
+| **macOS (Apple Silicon + Intel Universal)** | `tradingview-mcp-macos-universal` | `tradingview-mcp-v0.6.1-universal-apple-darwin.tar.gz` |
+| **Linux (`x86_64`)** | `tradingview-mcp-linux-x86_64` | `tradingview-mcp-v0.6.1-x86_64-unknown-linux-gnu.tar.gz` |
 
 ```bash
 # Exemple Linux x86_64
-curl -LO https://github.com/DeamonDev888/mcp-tradingview/releases/latest/download/tradingview-mcp-v0.6.0-x86_64-unknown-linux-gnu.tar.gz
-tar xzf tradingview-mcp-v0.6.0-x86_64-unknown-linux-gnu.tar.gz
-cd tradingview-mcp-v0.6.0-x86_64-unknown-linux-gnu
+curl -LO https://github.com/DeamonDev888/mcp-tradingview/releases/latest/download/tradingview-mcp-v0.6.1-x86_64-unknown-linux-gnu.tar.gz
+tar xzf tradingview-mcp-v0.6.1-x86_64-unknown-linux-gnu.tar.gz
+cd tradingview-mcp-v0.6.1-x86_64-unknown-linux-gnu
 cp .env.example .env && chmod 600 .env
 ./tradingview-mcp
 ```
@@ -168,7 +168,7 @@ Pour installer la skill dans un autre projet ou dans votre répertoire global d'
 
 ---
 
-## Catalogue des 40 outils MCP (v0.6.0)
+## Catalogue des 40 outils MCP (v0.6.1)
 
 ### 1. Compte, Diagnostic, Recherche & Données Live (WebSocket `wss://data.tradingview.com`)
 | Outil | Description |

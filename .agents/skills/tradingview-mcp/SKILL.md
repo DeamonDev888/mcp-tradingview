@@ -11,7 +11,7 @@ description: >-
   and trade signals in the tradingview PostgreSQL database.
 ---
 
-# TradingView MCP Skill (`tradingview-mcp` v0.6.0)
+# TradingView MCP Skill (`tradingview-mcp` v0.6.1)
 
 Guide opérationnel pour exploiter efficacement les **40 outils** et **2 ressources** du serveur Rust natif `tradingview-mcp` (`http://127.0.0.1:3145/mcp`) — **analyses illimitées sans clé API TradingView**, dessins techniques directs sur le graphique et rendu PNG 1920×1080 inline.
 
