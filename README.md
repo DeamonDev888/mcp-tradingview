@@ -21,13 +21,17 @@
 
 ---
 
-## Pourquoi `tradingview-mcp` est le meilleur MCP TradingView du marché
+## Pourquoi `tradingview-mcp` est le meilleur MCP TradingView
 
-- **Analyses illimitées sans aucune clé API TradingView** : zéro abonnement API payant, zéro quota bloquant, zéro compte obligatoire. Dès le premier lancement, les **36 outils cœur pur Rust** (Scanner 1-POST, WebSocket OHLCV & Quotes avec pre/post-market, analyse multi-timeframe 5-TF, Smart Money, Fibonacci, Backtesting 9 stratégies + Walk-Forward, Compilateur Pine Script officiel, Dessins persistants et Rendu PNG 1920×1080) fonctionnent **en illimité** sans configuration.
-- **L'agent dessine directement sur le vrai graphique TradingView.com pendant ses analyses** : grâce au pont WebSocket natif Rust (`src/ws_bridge.rs`) intégré pour **Obscura**, `tradingview-mcp` charge **le vrai site TradingView.com en mode sombre** (300 bougies live, axes nets, zéro Chrome/Electron) et trace directement sur les coordonnées prix/temps réelles du graphique vos **zones Support/Résistance ATR**, **lignes de tendance**, **retracements Fibonacci Golden Pocket** et **boîtes de position Long/Short (Entrée, Stop-Loss, TP1, TP2, R:R)** via `tv_draw` / `tv_chart_render` / `tv_full_chart_analysis` (avec fallback automatique sur le moteur PNG pur Rust `engine="native"` si Obscura n'est pas installé).
-- **100 % Rust natif (`edition = 2024`, `#![forbid(unsafe_code)]`, `litemcp 0.12.4`)** : **~7 Mo RAM au repos**, **100–400 ms** par analyse, **zéro Chrome, zéro Chromium, zéro Electron, zéro Node.js, zéro Python**.
-- **Navigateur [Obscura](https://github.com/h4ckf0r0day/obscura) 100 % Rust à la demande** : pour les données Web SSR TradingView (cibles de prix Wall Street, consensus analystes, news nettoyées, idées communauté, financiers), `tradingview-mcp` démarre Obscura en mode `--stealth` (~50 ms), supprime automatiquement les popups/pubs et le coupe après inactivité.
-- **Guidage automatique des dépendances optionnelles** : si une dépendance optionnelle (Obscura, PostgreSQL, cookies de compte TradingView) n'est pas installée ou configurée, **le serveur ne plante jamais** — il démarre immédiatement et guide l'utilisateur et l'agent (au démarrage, dans `tv_auth_status` et dans chaque message d'erreur) avec le lien de téléchargement et la variable `.env` exacte.
+- **Illimité, sans clé API TradingView** — Zéro abonnement payant ni compte requis : Scanner 1-POST, WebSocket OHLCV/Quotes, analyse 5-TF, Smart Money, Fibonacci, Backtest, Walk-Forward et compilateur Pine fonctionnent dès le lancement.
+
+- **L'agent dessine sur le vrai graphique TradingView** — Grâce au pont WebSocket Rust intégré pour [Obscura](https://github.com/h4ckf0r0day/obscura), le serveur ouvre le vrai site `tradingview.com` en mode sombre et trace vos zones S/R, trendlines, Fibonacci et boîtes Long/Short directement sur les coordonnées réelles du chart (avec repli PNG natif si Obscura est absent).
+
+- **100 % Rust natif, ultra-léger** — ~7 Mo de RAM au repos, 100–400 ms par analyse, zéro Chrome, zéro Electron, zéro Node.js, zéro Python.
+
+- **Intel Web via Obscura `--stealth`** — Démarre à la demande (~50 ms) pour récupérer cibles Wall Street, consensus analystes, news et idées sans popups ni pubs, puis s'éteint automatiquement après inactivité.
+
+- **Zéro blocage si une dépendance manque** — Obscura, PostgreSQL et les cookies TradingView sont 100 % optionnels : le serveur démarre sans eux et guide l'utilisateur (logs, `tv_auth_status`, hints) avec le lien et la variable `.env` exacte.
 
 ---
 
