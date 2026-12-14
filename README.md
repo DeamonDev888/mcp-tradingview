@@ -94,7 +94,7 @@ Client MCP (MCP Control / Antigravity / Claude / Codex / Cursor)
 `tradingview-mcp` est disponible officiellement dans la **Boutique MCP** de **[MCP Control](https://github.com/DeamonDev888/mcp-control)** :
 
 <p align="center">
-  <img src="assets/screenshots/mcp-control-boutique-card.png" alt="Carte TradingView MCP dans la Boutique MCP Control" width="320" />
+  <img src="assets/screenshots/mcp-control-boutique-card.png" alt="Carte TradingView MCP dans la Boutique MCP Control" width="210" />
 </p>
 
 #### 1. Installer MCP Control (si vous ne l'avez pas encore)
