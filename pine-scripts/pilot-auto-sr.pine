@@ -1,0 +1,14 @@
+//@version=5
+indicator("PilotAutoSR", overlay=true, max_lines_count=20, max_labels_count=20)
+// Auto-draw EMA + BB as default S/R levels
+plot(ta.ema(close, 9),   color=color.yellow, linewidth=1, title="EMA9")
+plot(ta.ema(close, 21),  color=color.orange, linewidth=1, title="EMA21")
+plot(ta.ema(close, 50),  color=color.red,    linewidth=2, title="EMA50")
+plot(ta.ema(close, 200), color=color.blue,   linewidth=2, title="EMA200")
+plot(ta.bb(close, 20, 2)[2], color=color.green, linewidth=1, title="BB low")
+plot(ta.bb(close, 20, 2)[0], color=color.green, linewidth=1, title="BB high")
+// Recent pivot high/low (last 50 bars)
+ph = ta.pivothigh(high, 10, 10)
+pl = ta.pivotlow(low, 10, 10)
+plot(ph, color=color.new(color.red, 30), style=plot.style_stealth_diamond, linewidth=2, title="PivotH")
+plot(pl, color=color.new(color.green, 30), style=plot.style_stealth_diamond, linewidth=2, title="PivotL")

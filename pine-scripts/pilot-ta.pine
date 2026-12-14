@@ -1,0 +1,137 @@
+//@version=5
+// Master Technical Analysis script - extracts everything in one pass
+// Returns all metrics in a single `barstat` plot for clean data extraction
+//
+indicator("PilotTA_MCP", overlay=true, force_overlay=true)
+
+// ═══ INPUTS ═══
+grpTrend = "Trend"
+fastLen   = input.int(9,   "EMA Fast",   group=grpTrend)
+midLen    = input.int(21,  "EMA Mid",    group=grpTrend)
+slowLen   = input.int(50,  "EMA Slow",   group=grpTrend)
+macroLen  = input.int(200, "EMA Macro",  group=grpTrend)
+
+grpMom = "Momentum"
+rsiLen      = input.int(14,  "RSI Length",        group=grpMom)
+stochK      = input.int(14,  "Stoch %K",          group=grpMom)
+stochD      = input.int(3,   "Stoch %D",          group=grpMom)
+macdFast    = input.int(12,  "MACD Fast",         group=grpMom)
+macdSlow    = input.int(26,  "MACD Slow",         group=grpMom)
+macdSignal  = input.int(9,   "MACD Signal",       group=grpMom)
+adxLen      = input.int(14,  "ADX Length",        group=grpMom)
+
+grpVol = "Volatility"
+bbLen    = input.int(20,  "BB Length",    group=grpVol)
+bbMult   = input.float(2.0, "BB Mult",     group=grpVol)
+atrLen   = input.int(14,  "ATR Length",   group=grpVol)
+
+grpSR = "Support/Resistance"
+srLookback = input.int(50, "S/R Lookback",  group=grpSR, minval=10, maxval=200)
+
+// ═══ TREND (EMAs) ═══
+ema9   = ta.ema(close, fastLen)
+ema21  = ta.ema(close, midLen)
+ema50  = ta.ema(close, slowLen)
+ema200 = ta.ema(close, macroLen)
+
+plot(ema9,   color=color.new(color.blue,   30), title="EMA9")
+plot(ema21,  color=color.new(color.orange, 30), title="EMA21")
+plot(ema50,  color=color.new(color.purple, 30), title="EMA50")
+plot(ema200, color=color.new(color.red,    30), title="EMA200", linewidth=2)
+
+// Trend alignment score
+bullCount = (close > ema9 ? 1 : 0) + (close > ema21 ? 1 : 0) + (close > ema50 ? 1 : 0) + (close > ema200 ? 1 : 0)
+emaAligned = ema9 > ema21 and ema21 > ema50 and ema50 > ema200
+
+// ═══ MOMENTUM (RSI, MACD, Stoch) ═══
+rsiVal = ta.rsi(close, rsiLen)
+[macdLine, signalLine, histLine] = ta.macd(close, macdFast, macdSlow, macdSignal)
+stochKVal = ta.sma(ta.stoch(close, high, low, stochK), stochD)
+[diPlus, diMinus, adxVal] = ta.dmi(adxLen, adxLen)
+
+// ═══ VOLATILITY (BB, ATR) ═══
+bbBasis = ta.sma(close, bbLen)
+bbDev   = bbMult * ta.stdev(close, bbLen)
+bbUpper = bbBasis + bbDev
+bbLower = bbBasis - bbDev
+bbWidth = (bbUpper - bbLower) / bbBasis * 100
+atrVal  = ta.atr(atrLen)
+atrPct  = atrVal / close * 100
+
+// Bollinger position (%B)
+bbPctB = (close - bbLower) / (bbUpper - bbLower) * 100
+
+// ═══ VOLUME ═══
+volSma20 = ta.sma(volume, 20)
+volRatio = nz(volSma20) > 0 ? nz(volume) / volSma20 : 1.0
+
+// ═══ SUPPORT / RESISTANCE ═══
+recentHigh = nz(ta.highest(high, srLookback))
+recentLow  = nz(ta.lowest(low, srLookback))
+rangePct   = recentLow > 0 ? (recentHigh - recentLow) / recentLow * 100 : 0.0
+pricePos   = (recentHigh - recentLow) > 0 ? (close - recentLow) / (recentHigh - recentLow) * 100 : 50.0
+
+// ═══ STRUCTURE (swing detection) ═══
+swingHigh = ta.pivothigh(high, 5, 5)
+swingLow  = ta.pivotlow(low, 5, 5)
+
+// ═══ COMPOSITE SIGNAL ═══
+trendScore  = emaAligned ? 2 : (bullCount >= 2 ? 1 : (bullCount == 1 ? 0 : -1))
+momScore    = rsiVal > 55 ? 1 : (rsiVal < 45 ? -1 : 0)
+macdScore   = macdLine > signalLine ? 1 : -1
+adxScore    = adxVal > 25 ? 1 : 0   // strong trend
+volScore    = volRatio > 1.2 ? 1 : 0  // volume confirmation
+
+composite = trendScore * 2 + momScore + macdScore + adxScore + volScore
+
+// Signal: 5-6 = strong buy, 3-4 = buy, 1-2 = neutral, -1 to 0 = sell, < -1 = strong sell
+signalText = composite >= 5 ? "STRONG_BUY" : composite >= 3 ? "BUY" : composite >= 1 ? "NEUTRAL" : composite >= -1 ? "SELL" : "STRONG_SELL"
+
+// ═══ PACK EVERYTHING INTO A SINGLE PLOT FOR EXTRACTION ═══
+// Format: "TA|rsi=45.2|macd=123.4|signal=110.5|hist=12.9|stochK=50|stochD=55|adx=22.3|di+=15|di-=10|ema9=63500|ema21=63400|ema50=63200|ema200=62500|bbUpper=64200|bbLower=62800|bbPctB=45|bbWidth=2.2|atr=1200|atrPct=1.9|volRatio=1.2|trendScore=2|momScore=0|macdScore=1|adxScore=0|volScore=1|composite=5|signal=BUY|bullCount=4|emaAligned=1|rangePct=5.2|pricePos=65|recentHigh=65000|recentLow=61800"
+barstat = "TA|rsi=" + str.tostring(nz(rsiVal), "#.##") +
+  "|macd=" + str.tostring(nz(macdLine), "#.##") +
+  "|signal=" + str.tostring(nz(signalLine), "#.##") +
+  "|hist=" + str.tostring(nz(histLine), "#.##") +
+  "|stochK=" + str.tostring(nz(stochKVal), "#.##") +
+  "|stochD=" + str.tostring(stochD) +
+  "|adx=" + str.tostring(nz(adxVal), "#.##") +
+  "|diPlus=" + str.tostring(nz(diPlus), "#.##") +
+  "|diMinus=" + str.tostring(nz(diMinus), "#.##") +
+  "|ema9=" + str.tostring(nz(ema9), "#.##") +
+  "|ema21=" + str.tostring(nz(ema21), "#.##") +
+  "|ema50=" + str.tostring(nz(ema50), "#.##") +
+  "|ema200=" + str.tostring(nz(ema200), "#.##") +
+  "|bbUpper=" + str.tostring(nz(bbUpper), "#.##") +
+  "|bbLower=" + str.tostring(nz(bbLower), "#.##") +
+  "|bbPctB=" + str.tostring(nz(bbPctB), "#.##") +
+  "|bbWidth=" + str.tostring(nz(bbWidth), "#.##") +
+  "|atr=" + str.tostring(nz(atrVal), "#.##") +
+  "|atrPct=" + str.tostring(nz(atrPct), "#.##") +
+  "|volRatio=" + str.tostring(volRatio, "#.##") +
+  "|trendScore=" + str.tostring(trendScore) +
+  "|momScore=" + str.tostring(momScore) +
+  "|macdScore=" + str.tostring(macdScore) +
+  "|adxScore=" + str.tostring(adxScore) +
+  "|volScore=" + str.tostring(volScore) +
+  "|composite=" + str.tostring(composite) +
+  "|signal=" + signalText +
+  "|bullCount=" + str.tostring(bullCount) +
+  "|emaAligned=" + (emaAligned ? "1" : "0") +
+  "|rangePct=" + str.tostring(rangePct, "#.##") +
+  "|pricePos=" + str.tostring(pricePos, "#.##") +
+  "|recentHigh=" + str.tostring(recentHigh, "#.##") +
+  "|recentLow=" + str.tostring(recentLow, "#.##") +
+  "|close=" + str.tostring(close, "#.##") +
+  "|open=" + str.tostring(open, "#.##") +
+  "|high=" + str.tostring(high, "#.##") +
+  "|low=" + str.tostring(low, "#.##") +
+  "|volume=" + str.tostring(nz(volume), "#.##") +
+  "|swingHigh=" + str.tostring(not na(swingHigh) ? swingHigh : 0.0, "#.##") +
+  "|swingLow=" + str.tostring(not na(swingLow) ? swingLow : 0.0, "#.##")
+ 
+// Put the barstat string as a label instead so we can extract it from DOM
+if barstate.islast
+    // Renders physical SVG label in DOM (with text) but 100% transparent to human eye
+    label.new(bar_index, close, barstat, style=label.style_label_down, color=color.new(color.black, 100), textcolor=color.new(color.white, 100), size=size.small)
+

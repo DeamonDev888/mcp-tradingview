@@ -1,0 +1,25 @@
+//@version=5
+// Minimal overlay: EMA(9/21/50/200) + Bollinger Bands(20, 2)
+// Pure visual - no label extraction, no inputs dialog.
+// Compiles fast and reliably produces visible overlays on chart.
+// Note: `force_overlay` is deprecated in Pine v6; relying on default overlay=true.
+indicator("PilotOverlay", overlay=true)
+
+ema9   = ta.ema(close, 9)
+ema21  = ta.ema(close, 21)
+ema50  = ta.ema(close, 50)
+ema200 = ta.ema(close, 200)
+
+plot(ema9,   color=color.new(color.blue,   30), title="EMA 9",   linewidth=1)
+plot(ema21,  color=color.new(color.orange, 30), title="EMA 21",  linewidth=1)
+plot(ema50,  color=color.new(color.purple, 30), title="EMA 50",  linewidth=1)
+plot(ema200, color=color.new(color.red,    30), title="EMA 200", linewidth=2)
+
+bbBasis = ta.sma(close, 20)
+bbDev   = 2.0 * ta.stdev(close, 20)
+bbUpper = bbBasis + bbDev
+bbLower = bbBasis - bbDev
+
+p1 = plot(bbUpper, color=color.new(color.teal, 60), title="BB Upper")
+p2 = plot(bbLower, color=color.new(color.teal, 60), title="BB Lower")
+fill(p1, p2, color=color.new(color.teal, 92), title="BB Fill")

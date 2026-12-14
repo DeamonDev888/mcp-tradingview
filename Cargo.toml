@@ -1,0 +1,47 @@
+[package]
+name = "tradingview-mcp"
+version = "0.5.0"
+edition = "2024"
+rust-version = "1.85"
+description = "Full-featured native Rust MCP server for TradingView (Scanner, WebSocket OHLCV/Quotes, Batch TA, PostgreSQL DB, Backtest, Multi-Pane Chart PNG, Pine Compiler, Watchlists, Alerts, Obscura)"
+license = "MIT OR Apache-2.0"
+repository = "https://github.com/DeamonDev888/mcp-tradingview"
+readme = "README.md"
+keywords = ["mcp", "tradingview", "rust", "obscura", "technical-analysis"]
+categories = ["command-line-utilities", "finance", "network-programming"]
+autobins = false
+default-run = "tradingview-mcp"
+
+[[bin]]
+name = "tradingview-mcp"
+path = "src/main.rs"
+
+[profile.release]
+lto = "thin"
+codegen-units = 1
+strip = true
+
+[lints.rust]
+unsafe_code = "forbid"
+
+[lints.clippy]
+all = { level = "warn", priority = -1 }
+
+[dependencies]
+anyhow = "1"
+chrono = { version = "0.4", features = ["serde"] }
+ctrlc = { version = "3", features = ["termination"] }
+dotenvy = "0.15"
+litemcp = { version = "0.12.4", features = ["schemars"] }
+png = "0.17"
+postgres = { version = "0.19", features = ["with-chrono-0_4", "with-serde_json-1"] }
+r2d2 = "0.8"
+r2d2_postgres = "0.18"
+rand = "0.8"
+reqwest = { version = "0.12", default-features = false, features = ["blocking", "json", "rustls-tls", "gzip", "cookies", "multipart"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+thiserror = "2"
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter", "fmt"] }
+tungstenite = { version = "0.21", default-features = false, features = ["handshake", "rustls-tls-webpki-roots"] }
