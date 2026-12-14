@@ -128,11 +128,48 @@ pub fn register_all(mut builder: ServerBuilder, state: Arc<AppState>) -> ServerB
             .annotate("tv_auth_status", ro_annotations("TradingView Auth Status"))
             .tool_parse(
                 "tv_auth_status",
-                "Check TradingView authentication status, account user/plan, and WebSocket token health (never exposes secrets).",
+                "Check TradingView authentication status, account user/plan, WebSocket token health, and optional dependency setup guidance (Obscura, PostgreSQL, TV cookies — never exposes secrets).",
                 zod::object().opt("refresh", zod::boolean().default(false)),
                 move |args: Args| -> Result<Value, ToolError> {
                     let status = st.auth.status(args.refresh);
-                    Ok(json!(status))
+                    let obscura_installed = st.config.obscura_bin.is_file();
+                    let db_connected = st.db.is_connected();
+                    Ok(json!({
+                        "configured": status.configured,
+                        "authenticated": status.authenticated,
+                        "username": status.username,
+                        "plan": status.plan,
+                        "ws_token_ready": status.ws_token_ready,
+                        "note": status.note,
+                        "dependencies": {
+                            "core_engine": {
+                                "status": "ready",
+                                "note": "Unlimited TradingView analyses, drawings (tv_draw), 1920x1080 PNG charts (tv_chart_render / tv_full_chart_analysis), screeners, backtest & Pine compiler work out of the box with no TradingView API key."
+                            },
+                            "obscura": {
+                                "optional": true,
+                                "installed": obscura_installed,
+                                "bin": st.config.obscura_bin.display().to_string(),
+                                "status": if obscura_installed { "ready" } else { "missing_optional" },
+                                "guide": if obscura_installed {
+                                    "Obscura ready for tv_obscura_intel & tv_browser_*."
+                                } else {
+                                    "Install Obscura from https://github.com/h4ckf0r0day/obscura/releases and place it in PATH or set OBSCURA_BIN in .env."
+                                }
+                            },
+                            "postgresql": {
+                                "optional": true,
+                                "configured": st.config.database_url.is_some(),
+                                "connected": db_connected,
+                                "status": if db_connected { "ready" } else { "not_configured_optional" },
+                                "guide": if db_connected {
+                                    "PostgreSQL pool connected (tv.tv_analyses & tv.tv_signals)."
+                                } else {
+                                    "Optional: install PostgreSQL (https://www.postgresql.org/download/) and set TV_DATABASE_URL in .env to enable tv_db_analyses & tv_db_signals."
+                                }
+                            }
+                        }
+                    }))
                 },
             );
     }

@@ -56,11 +56,11 @@ impl AuthManager {
     pub fn status(&self, force_refresh: bool) -> AuthStatus {
         let cached = self.get_or_refresh(force_refresh);
         let note = if !self.config.has_auth() {
-            "No TV_SESSION_ID configured in .env; running in public/guest mode (scanner & delayed WS data still work).".to_owned()
+            "Running in unlimited public/guest mode (no TradingView API key required: Scanner, WebSocket OHLCV/Quotes, MTF 5-TF, Drawings, 1920x1080 PNG Charts, Backtest & Pine Compiler all work). Set optional TV_SESSION_ID & TV_SESSION_ID_SIGN in .env only for private account watchlists.".to_owned()
         } else if cached.authenticated {
             "Authenticated with TradingView account session; live WebSocket JWT, watchlists, and Pine APIs active.".to_owned()
         } else {
-            "TV_SESSION_ID is set but TradingView returned unauthorized_user_token; session cookie may have expired.".to_owned()
+            "TV_SESSION_ID is set but TradingView returned unauthorized_user_token; session cookie may have expired. Refresh sessionid / sessionid_sign from tradingview.com cookies in .env.".to_owned()
         };
         AuthStatus {
             configured: self.config.has_auth(),

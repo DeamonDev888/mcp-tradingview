@@ -153,6 +153,7 @@ fn main() -> anyhow::Result<()> {
         );
     }
 
+    let db_connected = state.db.is_connected();
     let builder = tools::register_all(builder, state);
     let tool_count = builder.tool_names().len();
     let bind_addr = cfg.bind_addr();
@@ -166,14 +167,34 @@ fn main() -> anyhow::Result<()> {
         handle.shutdown();
     })?;
 
+    let obscura_installed = cfg.obscura_bin.is_file();
+
     tracing::info!(
         addr = %bind_addr,
         tools = tool_count,
         mcp_bearer_auth = cfg.mcp_auth_token.is_some(),
         auth_configured = cfg.has_auth(),
-        db_connected = cfg.database_url.is_some(),
+        obscura_installed,
+        db_connected,
         "tradingview-mcp (Rust/LiteMCP) listening on http://{bind_addr}/mcp (health: /health)"
     );
+
+    if !obscura_installed {
+        tracing::info!(
+            obscura_bin = %cfg.obscura_bin.display(),
+            "Optional dependency Obscura not found: 36/40 native Rust tools (unlimited TA, drawings & PNG charts) are ready. For tv_obscura_intel/tv_browser_*, install Obscura from https://github.com/h4ckf0r0day/obscura/releases or set OBSCURA_BIN."
+        );
+    }
+    if !db_connected {
+        tracing::info!(
+            "Optional dependency PostgreSQL not connected: set TV_DATABASE_URL in .env to enable tv_db_analyses/tv_db_signals (https://www.postgresql.org/download/)."
+        );
+    }
+    if !cfg.has_auth() {
+        tracing::info!(
+            "Running in unlimited guest mode (no TradingView API key required). Set optional TV_SESSION_ID/TV_SESSION_ID_SIGN in .env only for private TradingView watchlists."
+        );
+    }
 
     bound.serve()?;
     Ok(())

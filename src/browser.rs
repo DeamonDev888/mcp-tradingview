@@ -184,14 +184,28 @@ impl ObscuraManager {
 
     pub fn status(&self) -> Value {
         let mut guard = self.inner.lock().unwrap_or_else(|e| e.into_inner());
+        let installed = self.config.obscura_bin.is_file();
         let Some(ref mut rb) = *guard else {
-            return json!({
-                "running": false,
-                "engine": "obscura",
-                "obscura_bin": self.config.obscura_bin.display().to_string(),
-                "idle_timeout_s": self.config.browser_idle_timeout.as_secs(),
-                "note": "Obscura is idle (0 MB RAM). Auto-starts lazily (~50ms) on the first browser/intel tool call.",
-            });
+            return if installed {
+                json!({
+                    "running": false,
+                    "installed": true,
+                    "engine": "obscura",
+                    "obscura_bin": self.config.obscura_bin.display().to_string(),
+                    "idle_timeout_s": self.config.browser_idle_timeout.as_secs(),
+                    "note": "Obscura is idle (0 MB RAM). Auto-starts lazily (~50ms) on the first browser/intel tool call.",
+                })
+            } else {
+                json!({
+                    "running": false,
+                    "installed": false,
+                    "engine": "obscura",
+                    "obscura_bin": self.config.obscura_bin.display().to_string(),
+                    "idle_timeout_s": self.config.browser_idle_timeout.as_secs(),
+                    "note": "Optional dependency Obscura is not installed. 36/40 native Rust tools (including drawings & 1920x1080 PNG charts) work without it.",
+                    "install_guide": obscura_install_guide(&self.config.obscura_bin),
+                })
+            };
         };
 
         if !rb.is_alive() {
@@ -530,14 +544,12 @@ impl ObscuraManager {
 
     fn spawn_obscura(&self, initial_url: Option<&str>) -> TvResult<RunningObscura> {
         let bin = &self.config.obscura_bin;
-        if !bin.exists() {
+        if !bin.is_file() {
             return Err(TvError::new(
                 ErrorCode::InternalError,
-                format!(
-                    "Obscura binary not found at {} (install obscura in PATH or set OBSCURA_BIN)",
-                    bin.display()
-                ),
-            ));
+                format!("Optional dependency Obscura not found at {}", bin.display()),
+            )
+            .with_hint(obscura_install_guide(bin)));
         }
         let _ = fs::create_dir_all(&self.config.obscura_profile_dir);
         let ready_file = allocate_private_ready_file(&self.config.state_dir)?;
@@ -727,6 +739,15 @@ fn allocate_private_ready_file(state_dir: &Path) -> TvResult<PathBuf> {
         let _ = write!(&mut hex, "{b:02x}");
     }
     Ok(run_dir.join(format!("obscura-{}-{hex}.addr", std::process::id())))
+}
+
+pub fn obscura_install_guide(bin: &Path) -> String {
+    format!(
+        "Obscura (100% Rust stealth headless browser) is optional and only required for tv_obscura_intel and tv_browser_*. \
+         Install it from https://github.com/h4ckf0r0day/obscura/releases (place `obscura` + `obscura-worker` in PATH or set OBSCURA_BIN in .env; currently checked: {}). \
+         All 36 native Rust tools (unlimited TA, drawings via tv_draw, 1920x1080 PNG charts via tv_chart_render / tv_full_chart_analysis, screeners, backtest, Pine compiler) work without Obscura.",
+        bin.display()
+    )
 }
 
 #[cfg(test)]

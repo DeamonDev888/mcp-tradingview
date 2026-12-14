@@ -11,9 +11,9 @@ description: >-
   and trade signals in the tradingview PostgreSQL database.
 ---
 
-# TradingView MCP Skill (`tradingview-mcp` v0.5.0)
+# TradingView MCP Skill (`tradingview-mcp` v0.5.1)
 
-Guide opérationnel pour exploiter efficacement les **40 outils** et **2 ressources** du serveur Rust local `tradingview-mcp` (`http://127.0.0.1:3145/mcp`, service systemd `tradingview-mcp.service`).
+Guide opérationnel pour exploiter efficacement les **40 outils** et **2 ressources** du serveur Rust natif `tradingview-mcp` (`http://127.0.0.1:3145/mcp`) — **analyses illimitées sans clé API TradingView**, dessins techniques directs sur le graphique et rendu PNG 1920×1080 inline.
 
 > Pour la signature exacte des 40 outils et leurs paramètres, lire `references/tools.md` uniquement si nécessaire.
 
@@ -97,6 +97,6 @@ Guide opérationnel pour exploiter efficacement les **40 outils** et **2 ressour
 
 En cas d'erreur réseau, DB ou auth :
 1. Vérifier le service : `GET http://127.0.0.1:3145/health` (doit répondre `ok`).
-2. Vérifier la session TradingView : `tv_auth_status()`.
-3. Vérifier la connexion PostgreSQL : `tv_db_analyses(action="stats")`.
+2. Vérifier la session TradingView et l'état des dépendances optionnelles (Obscura, PostgreSQL, cookies TV) : `tv_auth_status()`.
+3. Vérifier la connexion PostgreSQL (si activée) : `tv_db_analyses(action="stats")`.
 4. Pour une validation complète de régression : `python3 scripts/e2e_test.py` (35 tests bout en bout).

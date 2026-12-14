@@ -189,7 +189,11 @@ impl AccountClient {
         self.auth.cookie_header().ok_or_else(|| {
             TvError::new(
                 ErrorCode::AuthRequired,
-                "TradingView Watchlists API requires TV_SESSION_ID in .env",
+                "TradingView account Watchlists API requires optional TV_SESSION_ID in .env",
+            )
+            .with_hint(
+                "Sign in to https://www.tradingview.com in your browser, copy the `sessionid` and `sessionid_sign` cookies into `.env` as `TV_SESSION_ID` and `TV_SESSION_ID_SIGN`, and restart tradingview-mcp. \
+                 For local watchlists without logging in, use `tv_favorites` + `tv_watchlist_scan(source=\"favorites\")`.",
             )
         })
     }

@@ -118,11 +118,20 @@ impl TvDatabase {
         let pool = self.pool.as_ref().ok_or_else(|| {
             TvError::new(
                 ErrorCode::InternalError,
-                "PostgreSQL database is not configured (set TV_DATABASE_URL in .env)",
+                "Optional dependency PostgreSQL is not configured (TV_DATABASE_URL is unset or unreachable)",
+            )
+            .with_hint(
+                "PostgreSQL is optional and only required for tv_db_analyses / tv_db_signals persistence. \
+                 Install PostgreSQL (https://www.postgresql.org/download/), initialize schema `tv` (`tv.tv_analyses` & `tv.tv_signals`), \
+                 and set `TV_DATABASE_URL=postgres://<user>:<password>@127.0.0.1:5432/tradingview` in `.env` (see `.env.example` and README). \
+                 All 38 non-DB tools work immediately without PostgreSQL.",
             )
         })?;
-        pool.get()
-            .map_err(|e| TvError::upstream(format!("PostgreSQL pool error: {e}")))
+        pool.get().map_err(|e| {
+            TvError::upstream(format!("PostgreSQL pool error: {e}")).with_hint(
+                "Verify PostgreSQL is running, credentials in TV_DATABASE_URL are valid, and database/tables `tv.tv_analyses` & `tv.tv_signals` exist.",
+            )
+        })
     }
 
     /// Upsert analysis respecting `tv_analyses_dedup_idx` (symbol, interval, minute bucket).
